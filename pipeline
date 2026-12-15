@@ -1,0 +1,37 @@
+pipeline {
+    agent any
+    tools {
+        maven 'mymaven'
+    }
+    stages {
+        stage ('code') {
+            steps {
+                git "https://github.com/devops0014/one.git"
+            }
+        }
+        stage ('build') {
+            steps {
+                sh 'mvn clean package'
+            }
+        }
+        stage ('cqa'){
+            steps {
+                script {
+                    withSonarQubeEnv() {
+                    sh "mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=reshu -Dsonar.projectName='reshu'"
+                 }
+                }
+            }
+        }
+        stage ('quality gates') {
+            steps {
+                waitForQualityGate abortPipeline: true, credentialsId: 'sonar'
+            }
+        }
+        stage ('deploy') {
+            steps {
+                echo 'deploy stage'
+            }
+        }
+    }
+}
